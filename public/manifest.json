@@ -1,0 +1,36 @@
+{
+  "manifest_version": 3,
+  "name": "Slop Marker",
+  "version": "0.1.0",
+  "description": "Locally detects and highlights likely AI-generated text.",
+  "permissions": [],
+  "host_permissions": [
+    "<all_urls>"
+  ],
+  "content_scripts": [
+    {
+      "matches": [
+        "<all_urls>"
+      ],
+      "js": [
+        "content.bundle.js"
+      ],
+      "run_at": "document_idle"
+    }
+  ],
+  "web_accessible_resources": [
+    {
+      "resources": [
+        "worker.bundle.js",
+        "assets/runtime/*",
+        "assets/models/minilm-ai-detector/**"
+      ],
+      "matches": [
+        "<all_urls>"
+      ]
+    }
+  ],
+  "content_security_policy": {
+    "extension_pages": "script-src 'self' 'wasm-unsafe-eval'; object-src 'self'"
+  }
+}
