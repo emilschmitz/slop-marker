@@ -4,6 +4,7 @@ const SCORE_THRESHOLD = 0.65;
 const IGNORED_TAGS = new Set(['SCRIPT', 'STYLE', 'NOSCRIPT', 'TEXTAREA', 'INPUT']);
 
 let activeMarks = [];
+let pendingScan = null;
 
 function isVisibleElement(element) {
   if (!element || element.nodeType !== Node.ELEMENT_NODE) {
@@ -201,6 +202,7 @@ function clearMarks() {
 
 function highlightText(mappings, certaintyScores) {
   clearMarks();
+  let markCount = 0;
 
   for (const mapping of mappings) {
     if (!mapping.node.isConnected) {
@@ -235,61 +237,104 @@ function highlightText(mappings, certaintyScores) {
       mark.appendChild(range.extractContents());
       range.insertNode(mark);
       activeMarks.push(mark);
+      markCount += 1;
     }
   }
+
+  return markCount;
 }
 
-function runInference(chunks) {
-  return new Promise((resolve, reject) => {
-    const worker = new Worker(chrome.runtime.getURL('worker.bundle.js'));
-    const requestId = crypto.randomUUID();
-
-    worker.onmessage = (event) => {
-      const { id, type, scores, error } = event.data || {};
-      if (id !== requestId) {
-        return;
-      }
-
-      worker.terminate();
-
-      if (type === 'error') {
-        reject(new Error(error || 'Worker inference failed'));
-      } else {
-        resolve(scores);
-      }
-    };
-
-    worker.onerror = (event) => {
-      worker.terminate();
-      reject(new Error(event.message || 'Worker runtime error'));
-    };
-
-    worker.postMessage({
-      id: requestId,
-      type: 'classify',
-      modelBaseUrl: chrome.runtime.getURL('assets/models/'),
-      modelId: 'minilm-ai-detector',
-      chunks
-    });
-  });
-}
-
-async function scanPage() {
+function collectPageScan() {
+  const startedAt = performance.now();
+  clearMarks();
   const { text, mappings } = collectTextNodes();
   if (!text.trim()) {
-    return;
+    return {
+      status: 'empty',
+      message: 'No visible text found on this page.'
+    };
   }
 
   const chunks = splitText(text);
   if (!chunks.length) {
-    return;
+    return {
+      status: 'empty',
+      message: 'No chunks were produced from the visible page text.'
+    };
   }
 
-  const scores = await runInference(chunks);
-  const certaintyScores = maxPoolScores(text.length, chunks, scores);
-  highlightText(mappings, certaintyScores);
+  pendingScan = {
+    textLength: text.length,
+    mappings,
+    chunks
+  };
+
+  return {
+    status: 'ready',
+    chars: text.length,
+    chunks,
+    chunkCount: chunks.length,
+    timings: {
+      collectMs: Math.round(performance.now() - startedAt)
+    }
+  };
 }
 
-scanPage().catch((error) => {
-  console.warn('[Slop Marker] scan failed:', error);
+function applyPageScores(scores) {
+  if (!pendingScan) {
+    throw new Error('No pending page scan. Collect page text before applying scores.');
+  }
+
+  const { textLength, mappings, chunks } = pendingScan;
+  const certaintyScores = maxPoolScores(textLength, chunks, scores);
+  const marks = highlightText(mappings, certaintyScores);
+  const maxScore = scores.reduce((max, score) => Math.max(max, Number(score) || 0), 0);
+  const avgScore = scores.reduce((sum, score) => sum + (Number(score) || 0), 0) / scores.length;
+
+  return {
+    status: 'complete',
+    chars: textLength,
+    chunks: chunks.length,
+    marks,
+    maxScore,
+    avgScore
+  };
+}
+
+chrome.runtime.onMessage.addListener((message, sender, sendResponse) => {
+  if (message?.type === 'slop-marker:collect-page') {
+    Promise.resolve()
+      .then(() => collectPageScan())
+      .then((result) => sendResponse({ ok: true, result }))
+      .catch((error) => {
+        console.warn('[Slop Marker] collect failed:', error);
+        sendResponse({
+          ok: false,
+          error: error instanceof Error ? error.message : String(error)
+        });
+      });
+    return true;
+  }
+
+  if (message?.type === 'slop-marker:apply-page-scores') {
+    Promise.resolve()
+      .then(() => applyPageScores(message.scores || []))
+      .then((result) => sendResponse({ ok: true, result }))
+      .catch((error) => {
+        console.warn('[Slop Marker] highlight failed:', error);
+        sendResponse({
+          ok: false,
+          error: error instanceof Error ? error.message : String(error)
+        });
+      });
+    return true;
+  }
+
+  if (message?.type === 'slop-marker:clear-page') {
+    clearMarks();
+    pendingScan = null;
+    sendResponse({ ok: true });
+  }
+
+  return false;
 });

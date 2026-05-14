@@ -1,0 +1,41 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Slop Marker</title>
+    <link rel="stylesheet" href="popup.css">
+  </head>
+  <body>
+    <main>
+      <header>
+        <h1>Slop Marker</h1>
+        <p data-status>Ready</p>
+      </header>
+
+      <section class="input-panel">
+        <textarea data-input placeholder="Paste text to analyze"></textarea>
+        <div class="actions">
+          <button type="button" data-analyze-text>Analyze text</button>
+          <button type="button" data-scan-page>Scan page</button>
+          <button type="button" class="secondary" data-clear-page>Clear</button>
+        </div>
+      </section>
+
+      <section class="progress-panel" aria-live="polite">
+        <div class="progress-row">
+          <span data-stage>Ready</span>
+          <span data-elapsed>0 ms</span>
+        </div>
+        <progress data-progress max="100" value="0"></progress>
+        <div class="progress-row muted">
+          <span data-progress-text>0 / 0 chunks</span>
+          <span>worker.bundle.js</span>
+        </div>
+      </section>
+
+      <section class="result-panel" data-result></section>
+    </main>
+    <script src="popup.bundle.js"></script>
+  </body>
+</html>

@@ -1,27 +1,11 @@
 const path = require('path');
 const CopyPlugin = require('copy-webpack-plugin');
 
-module.exports = {
-  entry: {
-    content: './src/content.js',
-    worker: './src/worker.js'
-  },
-  output: {
-    filename: '[name].bundle.js',
-    assetModuleFilename: 'assets/runtime/[name][contenthash][ext]',
-    path: path.resolve(__dirname, 'dist'),
-    clean: true
-  },
+const sharedConfig = {
+  devtool: 'source-map',
   experiments: {
     asyncWebAssembly: true
   },
-  plugins: [
-    new CopyPlugin({
-      patterns: [
-        { from: 'public', to: '.' }
-      ]
-    })
-  ],
   resolve: {
     fallback: {
       fs: false,
@@ -30,3 +14,40 @@ module.exports = {
     }
   }
 };
+
+module.exports = [
+  {
+    ...sharedConfig,
+    target: 'web',
+    entry: {
+      content: './src/content.js',
+      popup: './src/popup.js'
+    },
+    output: {
+      filename: '[name].bundle.js',
+      assetModuleFilename: 'assets/runtime/[name][contenthash][ext]',
+      path: path.resolve(__dirname, 'dist'),
+      clean: true
+    },
+    plugins: [
+      new CopyPlugin({
+        patterns: [
+          { from: 'public', to: '.' }
+        ]
+      })
+    ]
+  },
+  {
+    ...sharedConfig,
+    target: 'webworker',
+    entry: {
+      worker: './src/worker.js'
+    },
+    output: {
+      filename: '[name].bundle.js',
+      assetModuleFilename: 'assets/runtime/[name][contenthash][ext]',
+      path: path.resolve(__dirname, 'dist'),
+      clean: false
+    }
+  }
+];

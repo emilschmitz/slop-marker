@@ -1,0 +1,15 @@
+{
+  "name": "untrained-ai-detector",
+  "version": "0.0.0",
+  "description": "Packaged deterministic test model for extension smoke testing. Scores are not meaningful.",
+  "labels": {
+    "0": "human",
+    "1": "ai"
+  },
+  "weights": {
+    "hash": 0.7,
+    "length": 0.2,
+    "punctuation": 0.1,
+    "bias": 0
+  }
+}

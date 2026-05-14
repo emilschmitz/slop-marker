@@ -14,6 +14,24 @@ bun run build
 ```
 
 Load `dist/` in Chrome at `chrome://extensions` with Developer Mode enabled.
+From Windows Chrome under WSL, load:
+
+```text
+\\wsl.localhost\Ubuntu-24.04\home\emil\slop-marker\dist
+```
+
+Click the extension icon to open the popup. The popup can analyze pasted text or
+ask the content script to scan/highlight the active page. Both paths run
+classification in `worker.bundle.js` and report chunk progress plus elapsed
+time in the popup.
+
+The current smoke-test build ships an untrained deterministic model asset at:
+
+```text
+public/assets/models/untrained-ai-detector/model.json
+```
+
+Those scores are only for testing extension plumbing and UI behavior.
 
 The extension expects model assets at:
 
@@ -73,6 +91,13 @@ secret.
 
 ## Kaggle Training
 
-Kaggle is also supported. See `kaggle/README.md` for a notebook runbook that
-trains on Kaggle GPU, exports the quantized ONNX model, and zips the extension
-model assets for local install.
+Kaggle assets live under `kaggle/`:
+
+- `kaggle/run/` is the Kaggle script kernel.
+- `kaggle/script-dataset/` is the Kaggle dataset that carries the training
+  script into the kernel.
+- `kaggle/output/` stores downloaded kernel logs and artifacts.
+- `kaggle/monitor.sh` polls the remote kernel and writes
+  `kaggle/last_status.txt`.
+
+See `kaggle/README.md` for the Kaggle runbook.

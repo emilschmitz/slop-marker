@@ -1,0 +1,1 @@
+esedx12/slop-marker-training has status "KernelWorkerStatus.RUNNING"

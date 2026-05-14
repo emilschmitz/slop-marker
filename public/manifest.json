@@ -3,7 +3,13 @@
   "name": "Slop Marker",
   "version": "0.1.0",
   "description": "Locally detects and highlights likely AI-generated text.",
-  "permissions": [],
+  "permissions": [
+    "activeTab"
+  ],
+  "action": {
+    "default_title": "Slop Marker",
+    "default_popup": "popup.html"
+  },
   "host_permissions": [
     "<all_urls>"
   ],
@@ -23,6 +29,7 @@
       "resources": [
         "worker.bundle.js",
         "assets/runtime/*",
+        "assets/models/untrained-ai-detector/**",
         "assets/models/minilm-ai-detector/**"
       ],
       "matches": [
